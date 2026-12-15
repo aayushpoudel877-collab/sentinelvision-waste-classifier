@@ -1,16 +1,15 @@
-# SentinelVision ♻️
+# SentinelVision
 
-SentinelVision is a production-style computer-vision system for classifying everyday waste into six categories: cardboard, glass, metal, paper, plastic, and trash.
+SentinelVision classifies photos as cardboard, glass, metal, paper, plastic or trash. It compares a ResNet18 model trained by transfer learning with a linear SVM trained on frozen image features.
 
-It is structured like a small ML team would build it: reproducible data pipelines, a classical ML baseline, transfer-learning CNN, evaluation, explainability-ready inference, FastAPI, Streamlit, tests, Docker, CI, and a 30-day delivery plan.
+## Prepare the images
 
-> This is built on a feature branch of the existing repository because the connected GitHub integration does not expose repository-creation permissions. The original diabetes_prediction.py is untouched.
+```sh
+pip install -e ".[dev]"
+python scripts/download_dataset.py
+```
 
-## Stack
-Python • PyTorch • Torchvision • scikit-learn • FastAPI • Streamlit • Docker • GitHub Actions
-
-## Dataset
-Use a legally usable waste-image dataset such as TrashNet or another six-class dataset. Do not commit data or model weights. Expected ImageFolder layout:
+Despite its name, the script only creates folders. Add images you have permission to use to the matching folders under `data/raw/`. Keep datasets and model weights out of Git.
 
     data/raw/
       cardboard/
@@ -20,41 +19,20 @@ Use a legally usable waste-image dataset such as TrashNet or another six-class d
       plastic/
       trash/
 
-Then run:
+## Train and evaluate
 
-    python scripts/download_dataset.py
-    python scripts/split_dataset.py --input data/raw --output data/processed
-    pip install -e ".[dev]"
-    python -m sentinel_vision.train --config configs/config.yaml
-    python -m sentinel_vision.evaluate --checkpoint artifacts/best.pt --data data/processed/test
+```sh
+python scripts/split_dataset.py --input data/raw --output data/processed
+python -m sentinel_vision.train --config configs/config.yaml
+python -m sentinel_vision.evaluate --checkpoint artifacts/best.pt --data data/processed/test
+```
 
-## Run
+## Try a photo
 
-API: uvicorn api.main:app --reload
+Start the API with `uvicorn api.main:app --reload`. Check `GET /health` to see whether the model loaded. Send a photo to `POST /predict` in a multipart field named `file`.
 
-UI: streamlit run app.py
+For the Streamlit interface, run `streamlit run app.py`.
 
-API endpoint: POST /predict with multipart field file. GET /health reports model availability.
+## Limits
 
-## Architecture
-ImageFolder → augmentation/preprocessing → ResNet18 transfer learning → confidence/top-k → FastAPI/Streamlit.
-
-A classical LinearSVC on frozen CNN embeddings is included as a baseline.
-
-## Layout
-
-    api/                    FastAPI service
-    configs/                Experiment configuration
-    docs/                   Architecture, model card, 30-day plan
-    scripts/                Data preparation utilities
-    src/sentinel_vision/    ML/DL package
-    tests/                  Automated tests
-    app.py                  Streamlit demo
-    Dockerfile              Container image
-    docker-compose.yml       Local deployment
-    pyproject.toml          Dependencies/tooling
-
-## Responsible use
-This is an educational prototype. Predictions may be wrong, especially on images unlike the training distribution. Confidence is not a guarantee and the system should not be used for safety-critical disposal decisions without human verification.
-
-See docs/30-day-plan.md and docs/model-card.md for the engineering plan and limitations.
+A high confidence score can still accompany a wrong prediction, especially for unfamiliar materials. Verify disposal decisions with a person. See the [model card](docs/model-card.md) and [development plan](docs/30-day-plan.md).
