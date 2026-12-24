@@ -1,5 +1,6 @@
 import argparse
 from pathlib import Path
+import numpy as np
 import yaml
 import torch
 import torch.nn as nn
@@ -14,7 +15,7 @@ def run(cfg):
     train_loader, train_ds = make_loader("data/processed/train", cfg["image_size"], cfg["batch_size"], True, cfg["num_workers"])
     val_loader, _ = make_loader("data/processed/val", cfg["image_size"], cfg["batch_size"], False, cfg["num_workers"])
     model = build_model(cfg["num_classes"], cfg["pretrained"]).to(device)
-    weights = compute_class_weight("balanced", classes=train_ds.classes, y=[y for _, y in train_ds.samples])
+    weights = compute_class_weight("balanced", classes=np.arange(len(train_ds.classes)), y=[y for _, y in train_ds.samples])
     criterion = nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32, device=device), label_smoothing=cfg["label_smoothing"])
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"], weight_decay=cfg["weight_decay"])
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", patience=1, factor=0.3)
